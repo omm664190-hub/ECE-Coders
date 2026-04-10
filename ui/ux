@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WANDERLUX | The Gold Standard of Travel</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+
+    <style>
+        :root { --gold: #D4AF37; --bg: #05070A; }
+        body { font-family: 'Outfit', sans-serif; background: var(--bg); color: white; overflow-x: hidden; }
+        .playfair { font-family: 'Playfair Display', serif; }
+        
+        .glass { background: rgba(255, 255, 255, 0.02); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .gold-gradient { background: linear-gradient(135deg, #D4AF37 0%, #f3d060 100%); }
+        
+        /* High-End Animations */
+        #page-content { transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+        .page-enter { opacity: 0; transform: scale(1.02); filter: blur(10px); }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        
+        /* Image Hover Effect */
+        .img-reveal { transition: transform 0.8s ease, filter 0.5s ease; }
+        .group:hover .img-reveal { transform: scale(1.08); filter: brightness(1.1) grayscale(0); }
+
+        .chip { @apply px-4 py-1 rounded-full border border-white/20 text-[10px] font-bold uppercase tracking-widest transition-all cursor-pointer hover:bg-white hover:text-black; }
+    </style>
+</head>
+<body>
+
+    <!-- OVERLAY LOADER -->
+    <div id="loader" class="fixed inset-0 z-[1000] bg-black flex items-center justify-center transition-all duration-1000">
+        <div class="text-center">
+            <h1 class="text-3xl font-light tracking-[1.5em] mb-2">WANDERLUX</h1>
+            <div class="w-48 h-[1px] bg-white/20 mx-auto relative overflow-hidden">
+                <div class="absolute inset-0 bg-gold w-1/2 animate-[slide_2s_infinite]"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GLOBAL NAVIGATION -->
+    <nav class="fixed top-0 w-full z-[500] p-6">
+        <div class="max-w-[1500px] mx-auto flex justify-between items-center glass p-5 rounded-2xl border-white/10">
+            <div class="flex items-center gap-8">
+                <div class="text-2xl font-black tracking-tighter cursor-pointer" onclick="router.navigate('home')">
+                    WANDER<span class="text-gold">LUX.</span>
+                </div>
+                <div class="hidden lg:flex gap-8 text-[10px] font-bold uppercase tracking-[0.2em] opacity-60">
+                    <a href="javascript:void(0)" onclick="router.navigate('destinations')" class="hover:text-gold transition">Global Map</a>
+                    <a href="javascript:void(0)" onclick="router.navigate('hotels')" class="hover:text-gold transition">Resorts</a>
+                    <a href="javascript:void(0)" onclick="router.navigate('clubs')" class="hover:text-gold transition">Clubs</a>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-6">
+                <div class="hidden md:flex flex-col items-end">
+                    <span class="text-[9px] font-bold text-gold uppercase tracking-tighter">Gold Member</span>
+                    <span class="text-xs font-medium">Alex Vanderbuilt</span>
+                </div>
+                <div class="w-10 h-10 rounded-full border-2 border-gold p-0.5">
+                    <img src="https://i.pravatar.cc/100?img=33" class="w-full h-full rounded-full object-cover">
+                </div>
+                <button onclick="router.navigate('booking')" class="bg-gold text-black px-6 py-2.5 rounded-lg font-bold text-[10px] tracking-widest uppercase hover:scale-105 transition">Reserve</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN APP VIEW -->
+    <main id="page-content" class="min-h-screen"></main>
+
+    <!-- AI CONCIERGE (LUXA v3) -->
+    <div class="fixed bottom-8 right-8 z-[600]">
+        <div id="ai-box" class="hidden w-[400px] glass rounded-[2rem] mb-6 overflow-hidden flex flex-col shadow-2xl border-white/10 h-[600px]">
+            <div class="p-6 bg-white/5 border-b border-white/10 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-3 h-3 bg-emerald-500 rounded-full animate-pulse"></div>
+                    <span class="font-bold playfair italic text-lg">Luxa Concierge</span>
+                </div>
+                <i data-lucide="minus" class="cursor-pointer opacity-50" onclick="toggleAI()"></i>
+            </div>
+            <div id="chat-stream" class="flex-1 p-6 overflow-y-auto space-y-4 text-sm no-scrollbar">
+                <div class="bg-white/5 p-4 rounded-2xl rounded-tl-none border border-white/10">
+                    Good evening, Mr. Vanderbuilt. I have updated your itinerary. Would you like to check flight availability or view new beach clubs in Mykonos?
+                </div>
+                <!-- Action Chips -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="askAI('Check my flight status')" class="chip">Flight Status</button>
+                    <button onclick="askAI('Book VIP Table')" class="chip">Book Table</button>
+                    <button onclick="askAI('Local Weather')" class="chip">Weather</button>
+                </div>
+            </div>
+            <div class="p-4 border-t border-white/10 bg-black/40 flex gap-2">
+                <input id="ai-input" type="text" placeholder="Request something extraordinary..." class="bg-transparent px-4 py-3 flex-1 outline-none text-sm">
+                <button onclick="askAI()" class="bg-gold text-black p-3 rounded-xl"><i data-lucide="send" class="w-4 h-4"></i></button>
+            </div>
+        </div>
+        <button onclick="toggleAI()" class="w-20 h-20 gold-gradient rounded-full flex items-center justify-center shadow-[0_0_50px_rgba(212,175,55,0.3)] hover:rotate-12 transition duration-500">
+            <i data-lucide="sparkles" class="text-black w-8 h-8"></i>
+        </button>
+    </div>
+
+    <!-- DATA & LOGIC ENGINE -->
+    <script>
+        const DESTINATIONS = [
+            { title: 'Maldives', cat: 'Private Atolls', img: 'https://images.unsplash.com/photo-1514282401047-d79a71a590e8?w=800' },
+            { title: 'St. Moritz', cat: 'Alpine Luxury', img: 'https://images.unsplash.com/photo-1517044493812-f84feb8e21ed?w=800' },
+            { title: 'Dubai', cat: 'Urban Gold', img: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800' },
+            { title: 'Amalfi', cat: 'Coastal Heritage', img: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?w=800' },
+            { title: 'Bora Bora', cat: 'Island Suites', img: 'https://images.unsplash.com/photo-1500916434205-0c77489c6cf7?w=800' },
+            { title: 'Tokyo', cat: 'Ginza Nights', img: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800' },
+            { title: 'Santorini', cat: 'Aegean Calm', img: 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=800' },
+            { title: 'Reykjavik', cat: 'Arctic Aura', img: 'https://images.unsplash.com/photo-1504109586057-7a2ae83d1338?w=800' },
+            { title: 'Capri', cat: 'Jetset Style', img: 'https://images.unsplash.com/photo-1506929113614-b9b1cc16b258?w=800' },
+            { title: 'Courchevel', cat: 'Elite Ski', img: 'https://images.unsplash.com/photo-1548777123-e216912df7d8?w=800' }
+        ];
+
+        const HOTELS = [
+            { name: 'Burj Al Arab', loc: 'Dubai', price: '$3,200', vibe: 'Urban', img: 'https://images.unsplash.com/photo-1582719478250-c89cae4df85b?w=1000' },
+            { name: 'Four Seasons', loc: 'Bora Bora', price: '$2,800', vibe: 'Tropical', img: 'https://images.unsplash.com/photo-1506953244844-97369d1f125a?w=1000' },
+            { name: 'The Badrutt', loc: 'St. Moritz', price: '$4,100', vibe: 'Alpine', img: 'https://images.unsplash.com/photo-1551882547-ff43c630f5e1?w=1000' },
+            { name: 'Belmond Hotel', loc: 'Amalfi', price: '$1,900', vibe: 'Coastal', img: 'https://images.unsplash.com/photo-1445019980597-93fa8acb246c?w=1000' },
+            { name: 'Aman Tokyo', loc: 'Japan', price: '$2,500', vibe: 'Urban', img: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?w=1000' },
+            { name: 'Ritz Paris', loc: 'France', price: '$2,200', vibe: 'Urban', img: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1000' }
+        ];
+
+        const CLUBS = [
+            { name: 'Nammos', loc: 'Mykonos', desc: 'World famous beach club elite.', icon: 'sun' },
+            { name: 'Cova d’en Xoroi', loc: 'Menorca', desc: 'A club built into a natural cliff.', icon: 'mountain' },
+            { name: 'L’Opéra', loc: 'St. Tropez', desc: 'The definition of luxury cabaret.', icon: 'music' },
+            { name: 'Pacha VIP', loc: 'Ibiza', desc: 'Reserved only for the top 1% set.', icon: 'crown' },
+            { name: 'Sky Bar', loc: 'Bangkok', desc: 'Highest open-air bar in the world.', icon: 'wind' },
+            { name: 'The Box', loc: 'London', desc: 'Exclusive, avant-garde nightlife.', icon: 'zap' }
+        ];
+
+        const router = {
+            navigate: function(page) {
+                const content = document.getElementById('page-content');
+                content.classList.add('page-enter');
+                
+                setTimeout(() => {
+                    if(page === 'home') this.renderHome();
+                    if(page === 'destinations') this.renderDestinations();
+                    if(page === 'hotels') this.renderHotels();
+                    if(page === 'clubs') this.renderClubs();
+                    if(page === 'booking') this.renderBooking();
+                    
+                    content.classList.remove('page-enter');
+                    lucide.createIcons();
+                    window.scrollTo(0,0);
+                }, 500);
+            },
+
+            renderHome: function() {
+                document.getElementById('page-content').innerHTML = `
+                    <section class="h-[100vh] relative flex items-center justify-center text-center overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=1920" class="absolute inset-0 w-full h-full object-cover scale-110 opacity-60 animate-[zoom_20s_infinite_alternate]">
+                        <div class="relative z-10 px-6 max-w-5xl">
+                            <h2 class="text-xs font-bold tracking-[0.6em] uppercase text-gold mb-6">Established 1988</h2>
+                            <h1 class="text-7xl md:text-[140px] font-light playfair leading-none mb-10">Bespoke <br> <span class="italic">Freedom.</span></h1>
+                            <div class="flex gap-4 justify-center">
+                                <button onclick="router.navigate('destinations')" class="px-12 py-5 bg-gold text-black font-bold uppercase text-[10px] tracking-widest hover:bg-white transition">Explore Curated List</button>
+                            </div>
+                        </div>
+                    </section>
+                `;
+            },
+
+            renderDestinations: function() {
+                document.getElementById('page-content').innerHTML = `
+                    <div class="pt-40 px-8 max-w-[1600px] mx-auto pb-20">
+                        <div class="mb-16">
+                            <h1 class="text-7xl playfair italic">Global Portfolio</h1>
+                            <p class="text-slate-500 mt-4 tracking-widest uppercase text-xs">A selection of the world's most inaccessible luxuries.</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+                            ${DESTINATIONS.map(d => `
+                                <div class="group relative h-[450px] overflow-hidden rounded-xl cursor-pointer">
+                                    <img src="${d.img}" class="img-reveal absolute inset-0 w-full h-full object-cover grayscale opacity-60 group-hover:opacity-100">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent p-6 flex flex-col justify-end">
+                                        <p class="text-[9px] font-bold text-gold tracking-widest uppercase mb-1">${d.cat}</p>
+                                        <h3 class="text-2xl font-light playfair">${d.title}</h3>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            },
+
+            renderHotels: function() {
+                document.getElementById('page-content').innerHTML = `
+                    <div class="pt-40 px-8 max-w-[1400px] mx-auto pb-20">
+                        <h1 class="text-6xl playfair mb-16 italic">Elite Residencies</h1>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-16">
+                            ${HOTELS.map(h => `
+                                <div class="group cursor-pointer">
+                                    <div class="overflow-hidden rounded-2xl mb-6">
+                                        <img src="${h.img}" class="w-full h-[500px] object-cover img-reveal">
+                                    </div>
+                                    <div class="flex justify-between items-end border-b border-white/10 pb-6">
+                                        <div>
+                                            <span class="text-gold text-[10px] font-bold uppercase tracking-widest">${h.vibe}</span>
+                                            <h3 class="text-4xl font-light mt-1">${h.name}</h3>
+                                            <p class="text-slate-500 text-sm mt-2"><i data-lucide="map-pin" class="w-3 h-3 inline"></i> ${h.loc}</p>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="text-2xl font-light">${h.price}</p>
+                                            <p class="text-[9px] opacity-40 uppercase tracking-tighter">Per Night / Base Suite</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            },
+
+            renderClubs: function() {
+                document.getElementById('page-content').innerHTML = `
+                    <div class="pt-40 px-8 max-w-[1200px] mx-auto text-center pb-20">
+                        <h1 class="text-7xl playfair italic mb-6">After Dark</h1>
+                        <p class="text-slate-500 mb-20 max-w-xl mx-auto">Instant VIP table reservations at the world's most guarded doors.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                            ${CLUBS.map(c => `
+                                <div class="glass p-12 rounded-3xl hover:border-gold/50 transition duration-500 group">
+                                    <div class="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center mx-auto mb-8 group-hover:bg-gold transition duration-500">
+                                        <i data-lucide="${c.icon}" class="text-gold group-hover:text-black"></i>
+                                    </div>
+                                    <h3 class="text-2xl font-bold mb-2">${c.name}</h3>
+                                    <p class="text-gold text-xs uppercase mb-4 tracking-widest">${c.loc}</p>
+                                    <p class="text-slate-400 text-sm">${c.desc}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            },
+
+            renderBooking: function() {
+                document.getElementById('page-content').innerHTML = `
+                    <div class="pt-40 px-8 max-w-4xl mx-auto pb-20">
+                        <div class="glass p-16 rounded-[3rem] relative">
+                            <h1 class="text-5xl playfair italic mb-10 text-center">Bespoke Inquiry</h1>
+                            <form class="space-y-8" onsubmit="event.preventDefault(); alert('Concierge has been notified. Expect a call in 15 minutes.')">
+                                <div class="grid md:grid-cols-2 gap-10">
+                                    <div class="space-y-2 border-b border-white/10 pb-2">
+                                        <label class="text-[10px] uppercase tracking-widest text-gold font-bold">Client Full Name</label>
+                                        <input type="text" value="Alex Vanderbuilt" class="bg-transparent w-full text-xl outline-none">
+                                    </div>
+                                    <div class="space-y-2 border-b border-white/10 pb-2">
+                                        <label class="text-[10px] uppercase tracking-widest text-gold font-bold">Party Size</label>
+                                        <select class="bg-transparent w-full text-xl outline-none appearance-none">
+                                            <option class="bg-black">Private Duo</option>
+                                            <option class="bg-black">Small Entourage (4-6)</option>
+                                            <option class="bg-black">Full Delegation (10+)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="space-y-4">
+                                    <label class="text-[10px] uppercase tracking-widest text-gold font-bold">Curated Request</label>
+                                    <textarea rows="4" placeholder="Mention private jets, dietary requirements, or security details..." class="bg-white/5 w-full p-6 rounded-2xl outline-none focus:border-gold border border-white/10 transition"></textarea>
+                                </div>
+                                <button class="w-full gold-gradient text-black py-6 rounded-2xl font-black text-xs uppercase tracking-[0.4em]">Finalize Request</button>
+                            </form>
+                        </div>
+                    </div>
+                `;
+            }
+        };
+
+        // CHATBOT LOGIC
+        function toggleAI() {
+            const ai = document.getElementById('ai-box');
+            ai.classList.toggle('hidden');
+        }
+
+        function askAI(msg) {
+            const input = document.getElementById('ai-input');
+            const stream = document.getElementById('chat-stream');
+            const text = msg || input.value;
+            if(!text) return;
+            
+            stream.innerHTML += `<div class="bg-gold/10 p-4 rounded-2xl rounded-tr-none text-right ml-12 text-xs border border-gold/20">${text}</div>`;
+            input.value = "";
+            
+            setTimeout(() => {
+                let res = "I am notifying your dedicated travel manager. They will provide options within the hour.";
+                if(text.includes('flight')) res = "Private Charter G650 available from Teterboro at 2:00 PM tomorrow. Should I hold the slot?";
+                if(text.includes('Weather')) res = "Maldives is currently 29°C with crystal clear skies. Perfect for the yacht trip.";
+                
+                stream.innerHTML += `<div class="bg-white/5 p-4 rounded-2xl rounded-tl-none mr-12 text-xs border border-white/10 italic">${res}</div>`;
+                stream.scrollTop = stream.scrollHeight;
+            }, 800);
+        }
+
+        // INIT
+        window.onload = () => {
+            router.navigate('home');
+            setTimeout(() => {
+                document.getElementById('loader').classList.add('opacity-0', 'pointer-events-none');
+            }, 1500);
+        };
+    </script>
+
+    <style>
+        @keyframes slide { from { left: -100%; } to { left: 100%; } }
+        @keyframes zoom { from { transform: scale(1); } to { transform: scale(1.15); } }
+    </style>
+</body>
+</html>
